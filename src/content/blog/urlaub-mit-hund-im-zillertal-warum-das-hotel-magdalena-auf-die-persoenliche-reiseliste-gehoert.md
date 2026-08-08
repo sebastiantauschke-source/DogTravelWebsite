@@ -19,7 +19,7 @@ Bereits bei der Anreise warten kleine Aufmerksamkeiten wie Leckerlis und ein Gas
 
 Für mich ist genau das der Unterschied zwischen einem Hotel, in dem Hunde erlaubt sind, und einem echten Hundehotel.
 
-/pictures/zillertalberge.jpg
+![Wandern](/pictures/wandern.jpg)
 
 Zillertaler Bergwelt statt Langeweile
 
