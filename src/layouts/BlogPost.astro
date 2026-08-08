@@ -1,0 +1,109 @@
+---
+// ============================================================================
+// BlogPost.astro — Layout-Template für einzelne Blogartikel
+// ----------------------------------------------------------------------------
+// Wird von src/pages/blog/[...slug].astro für jeden Artikel aus der
+// Content Collection "blog" verwendet. Erwartet das komplette Frontmatter
+// als Props (siehe Schema in src/content.config.ts) und rendert:
+//   - Titelbild (heroImage) großformatig
+//   - Titel, Beschreibung, Datum, Tags
+//   - den eigentlichen Markdown-Inhalt via <slot />
+//   - beworbene Affiliate-Produkte (affiliateProducts) als ProductBox-Grid
+//
+// Erweiterbar: z. B. um Autor, Lesezeit, "Ähnliche Artikel" etc.
+// ============================================================================
+import Layout from './Layout.astro';
+import ProductBox from '../components/ProductBox.astro';
+
+interface AffiliateProduct {
+  name: string;
+  url: string;
+  price: string;
+  image: string;
+}
+
+interface Props {
+  title: string;
+  description: string;
+  date: Date;
+  heroImage: string;
+  tags: string[];
+  affiliateProducts: AffiliateProduct[];
+}
+
+const { title, description, date, heroImage, tags, affiliateProducts } = Astro.props;
+
+const formattedDate = date.toLocaleDateString('de-DE', {
+  day: '2-digit',
+  month: 'long',
+  year: 'numeric',
+});
+---
+
+<Layout title={title} description={description}>
+  <article>
+    <!-- Großformatiges Titelbild -->
+    <div class="relative h-[45vh] min-h-[320px] w-full overflow-hidden sm:h-[55vh]">
+      <img
+        src={heroImage}
+        alt={title}
+        class="h-full w-full object-cover"
+      />
+      <div class="absolute inset-0 bg-gradient-to-t from-brand-900/70 via-brand-900/10 to-transparent"></div>
+
+      <div class="absolute inset-x-0 bottom-0 mx-auto max-w-4xl px-4 pb-8 sm:px-6">
+        <h1 class="font-heading text-3xl font-bold text-white drop-shadow sm:text-5xl">
+          {title}
+        </h1>
+        <p class="mt-3 text-sm text-cream-100">
+          {formattedDate}
+        </p>
+      </div>
+    </div>
+
+    <div class="mx-auto max-w-3xl px-4 py-10 sm:px-6">
+      <!-- Tags -->
+      {
+        tags.length > 0 && (
+          <ul class="mb-8 flex flex-wrap gap-2">
+            {tags.map((tag) => (
+              <li class="rounded-full bg-brand-100 px-3 py-1 text-xs font-semibold text-brand-700">
+                #{tag}
+              </li>
+            ))}
+          </ul>
+        )
+      }
+
+      <!-- Eigentlicher Artikeltext (aus dem Markdown-Body gerendert) -->
+      <div class="prose prose-headings:font-heading prose-a:text-terracotta-600 max-w-none">
+        <slot />
+      </div>
+
+      <!-- Beworbene Affiliate-Produkte -->
+      {
+        affiliateProducts.length > 0 && (
+          <section class="mt-16" aria-labelledby="produkte-heading">
+            <h2 id="produkte-heading" class="font-heading text-2xl font-bold text-brand-900">
+              Empfohlene Ausrüstung
+            </h2>
+            <p class="mt-1 text-sm text-brand-600">
+              Unsere Produktempfehlungen für diesen Ausflug.
+            </p>
+
+            <div class="mt-6 grid grid-cols-1 gap-6 sm:grid-cols-2">
+              {affiliateProducts.map((product) => (
+                <ProductBox
+                  name={product.name}
+                  url={product.url}
+                  price={product.price}
+                  image={product.image}
+                />
+              ))}
+            </div>
+          </section>
+        )
+      }
+    </div>
+  </article>
+</Layout>

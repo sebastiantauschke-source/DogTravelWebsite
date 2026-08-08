@@ -1,0 +1,71 @@
+---
+// ============================================================================
+// ProductBox.astro — Affiliate-Produktkarte mit Werbekennzeichnung
+// ----------------------------------------------------------------------------
+// Zeigt ein beworbenes Affiliate-Produkt (Bild, Name, Preis, Link) an.
+//
+// WICHTIG (rechtlich, Deutschland):
+// Affiliate-/Partnerlinks gelten als kommerzielle Kommunikation und müssen
+// gemäß § 5a UWG / Medienstaatsvertrag klar als Werbung gekennzeichnet werden.
+// Deshalb:
+//   1. Sichtbares "Werbung"-Label direkt auf/an der Produktkarte.
+//   2. rel="sponsored noopener noreferrer" auf dem Link (Google-Empfehlung
+//      für bezahlte/affiliate Links + Schutz vor Tabnapping).
+// Diese Kennzeichnung NICHT entfernen oder verstecken (z. B. per CSS
+// ausblenden) — das wäre wettbewerbsrechtlich unzulässig.
+//
+// Props:
+// - name:  Produktname
+// - url:   Affiliate-/Partnerlink zum Produkt
+// - price: Anzeige-Preis, z. B. "19,99 €"
+// - image: Pfad/URL zum Produktbild
+// ============================================================================
+interface Props {
+  name: string;
+  url: string;
+  price: string;
+  image: string;
+}
+
+const { name, url, price, image } = Astro.props;
+---
+
+<div class="group relative overflow-hidden rounded-2xl border border-brand-100 bg-white shadow-sm transition hover:shadow-lg">
+  <!-- Werbekennzeichnung: gut sichtbar, oben auf dem Bild -->
+  <span
+    class="absolute left-3 top-3 z-10 rounded-full bg-brand-900/90 px-3 py-1 text-xs font-semibold uppercase tracking-wide text-white"
+  >
+    Werbung
+  </span>
+
+  <a
+    href={url}
+    target="_blank"
+    rel="sponsored noopener noreferrer"
+    class="block"
+    aria-label={`Zum Partner-Angebot: ${name} (${price})`}
+  >
+    <img
+      src={image}
+      alt={name}
+      loading="lazy"
+      class="h-48 w-full object-cover transition group-hover:scale-105"
+    />
+
+    <div class="p-4">
+      <p class="font-heading font-semibold text-brand-900">{name}</p>
+      <p class="mt-1 text-terracotta-600 font-bold">{price}</p>
+      <span
+        class="mt-3 inline-block rounded-full bg-brand-500 px-4 py-2 text-sm font-semibold text-white transition group-hover:bg-brand-600"
+      >
+        Zum Angebot ansehen
+      </span>
+    </div>
+  </a>
+
+  <!-- Kleingedruckter Hinweis zur Transparenz -->
+  <p class="border-t border-brand-100 px-4 py-2 text-[11px] text-brand-500">
+    * Affiliate-Link: Bei einem Kauf über diesen Link erhalten wir ggf. eine
+    kleine Provision — für dich entstehen keine zusätzlichen Kosten.
+  </p>
+</div>

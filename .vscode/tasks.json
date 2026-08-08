@@ -1,0 +1,18 @@
+{
+	"version": "2.0.0",
+	"tasks": [
+		{
+			"label": "Astro: Dev Server",
+			"type": "shell",
+			"command": "C:\\Program Files\\nodejs\\npm.cmd",
+			"args": ["run", "dev"],
+			"isBackground": true,
+			"problemMatcher": [],
+			"options": {
+				"env": {
+					"Path": "C:\\Program Files\\nodejs\\;${env:Path}"
+				}
+			}
+		}
+	]
+}

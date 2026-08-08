@@ -1,0 +1,74 @@
+/* ==========================================================================
+   Globale Styles für "Urlaub mit Hund"
+   Tailwind CSS v4 wird über den Vite-Plugin eingebunden (siehe astro.config.mjs).
+   Das @theme-Block definiert unsere warme Farbpalette + Fonts als CSS-Variablen,
+   die Tailwind automatisch als Utility-Klassen verfügbar macht
+   (z. B. bg-warm-500, text-brand-700, font-heading, ...).
+   ========================================================================== */
+@import "tailwindcss";
+@plugin "@tailwindcss/typography";
+
+@theme {
+  /* Warme, erdige Farbpalette (Sand/Terracotta/Waldgrün) passend zum Reise- &
+     Hunde-Thema. Als Utility nutzbar: bg-brand-500, text-terracotta-600, etc. */
+  --color-brand-50: #fdf8f0;
+  --color-brand-100: #faeed9;
+  --color-brand-200: #f3d9ae;
+  --color-brand-300: #eabd79;
+  --color-brand-400: #e0a04d;
+  --color-brand-500: #d1832e;
+  --color-brand-600: #b06722;
+  --color-brand-700: #8a4f1e;
+  --color-brand-800: #6b3e1c;
+  --color-brand-900: #4f2f18;
+
+  --color-terracotta-500: #c1622d;
+  --color-terracotta-600: #a34e22;
+
+  --color-forest-500: #4a6b4d;
+  --color-forest-600: #3a5539;
+
+  --color-cream-50: #fffaf2;
+  --color-cream-100: #fdf3e3;
+
+  /* Schriften: großzügige, warme Headline-Schrift + gut lesbare Fließtext-Schrift */
+  --font-heading: "Poppins", "Segoe UI", system-ui, sans-serif;
+  --font-body: "Inter", system-ui, sans-serif;
+}
+
+/* Basis-Typografie & Hintergrund */
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  font-family: var(--font-body);
+  background-color: var(--color-cream-50);
+  color: var(--color-brand-900);
+}
+
+h1,
+h2,
+h3,
+h4 {
+  font-family: var(--font-heading);
+}
+
+/* Sanfte Standard-Übergänge für interaktive Elemente (Links, Buttons, Karten) */
+a,
+button {
+  transition: all 0.2s ease-in-out;
+}
+
+/* Große, warm wirkende Bilder: immer abgerundet + weicher Schatten */
+.photo-frame {
+  border-radius: 1rem;
+  box-shadow: 0 10px 25px -5px rgb(0 0 0 / 0.15);
+}
+
+/* Eigene "hidden"-Hilfsklasse (unabhängig von Tailwinds hidden-Utility) für
+   Elemente, die per JavaScript ein-/ausgeblendet werden (z. B. im
+   Artikel-Builder). Garantiert funktionierendes Ein-/Ausblenden. */
+.is-hidden {
+  display: none;
+}

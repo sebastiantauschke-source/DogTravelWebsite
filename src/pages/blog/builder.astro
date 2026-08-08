@@ -1,0 +1,436 @@
+---
+// ============================================================================
+// src/pages/blog/builder.astro — Artikel-Builder
+// ----------------------------------------------------------------------------
+// Formular zum Erstellen neuer Blogartikel inkl. Titelbild und
+// Affiliate-Produkten (Name, Link, Preis, Bild).
+//
+// ZUGRIFFSSCHUTZ: Diese Seite ist nur für eingeloggte Admins zugänglich.
+// Der eigentliche Schutz erfolgt bereits in src/middleware.ts (nicht
+// angemeldete Besucher werden zu /admin/login umgeleitet, bevor diese Seite
+// überhaupt gerendert wird). Die Prüfung hier ist eine zusätzliche
+// Absicherung ("defense in depth"), falls die Middleware-Route-Liste einmal
+// geändert wird.
+//
+// WICHTIG: Der Builder selbst bleibt weiterhin rein clientseitig (kein
+// Schreiben in src/content/blog/ auf dem Server). Das Formular generiert im
+// Browser den fertigen Markdown-Inhalt (Frontmatter + Text) passend zum
+// Schema in src/content.config.ts und bietet ihn zum Kopieren oder als
+// .md-Download an. Die Datei muss anschließend manuell nach
+// src/content/blog/ verschoben werden.
+// ============================================================================
+import Layout from '../../layouts/Layout.astro';
+
+if (!Astro.locals.isAdmin) {
+  return Astro.redirect('/admin/login');
+}
+
+// Heutiges Datum als Vorbelegung für das Datumsfeld (Format YYYY-MM-DD).
+const today = new Date().toISOString().slice(0, 10);
+---
+
+<Layout
+  title="Artikel-Builder"
+  description="Neue Blogartikel für Urlaub mit Hund erstellen."
+>
+  <div class="mx-auto max-w-3xl px-4 py-12 sm:px-6">
+    <h1 class="font-heading text-4xl font-bold text-brand-900">Neuen Artikel erstellen</h1>
+    <p class="mt-2 text-brand-700">
+      Fülle die Felder aus, um Titelbild, Inhalt und Affiliate-Produkte
+      zusammenzustellen. Am Ende erhältst du eine fertige Markdown-Datei zum
+      Kopieren oder Herunterladen.
+    </p>
+
+    <!-- Hinweisbox: Erklärt den Workflow, da es keinen Server gibt, der die Datei speichert. -->
+    <div class="mt-6 rounded-xl border border-brand-200 bg-brand-50 p-4 text-sm text-brand-800">
+      <p class="font-semibold">So funktioniert's:</p>
+      <ol class="mt-2 list-decimal space-y-1 pl-5">
+        <li>Bilder vorher in <code>public/pictures/</code> ablegen und hier nur den Pfad eintragen (z. B. <code>/pictures/mein-bild.jpg</code>) — oder direkt eine externe Bild-URL nutzen.</li>
+        <li>Formular ausfüllen und auf "Markdown generieren" klicken.</li>
+        <li>Die erzeugte Datei herunterladen und nach <code>src/content/blog/</code> verschieben.</li>
+      </ol>
+      <p class="mt-2 font-semibold text-terracotta-600">
+        ⚠️ Wichtig: Bei Bildpfaden bitte NIE einen Windows-Dateipfad
+        (z. B. <code>C:\Users\...\bild.jpg</code>) eintragen! Nur
+        web-relative Pfade mit Schrägstrich (z. B. <code>/pictures/bild.jpg</code>)
+        oder vollständige URLs (<code>https://...</code>) funktionieren.
+        Windows-Pfade brechen die Seite, da Backslashes im Frontmatter als
+        ungültige Zeichen interpretiert werden.
+      </p>
+    </div>
+
+    <form id="builder-form" class="mt-8 space-y-6">
+      <!-- ================= Grunddaten ================= -->
+      <div class="space-y-4 rounded-2xl border border-brand-100 bg-white p-5 shadow-sm">
+        <h2 class="font-heading text-lg font-bold text-brand-900">Grunddaten</h2>
+
+        <label class="block text-sm text-brand-800">
+          Titel *
+          <input
+            id="title"
+            type="text"
+            required
+            class="mt-1 w-full rounded-lg border border-brand-200 px-3 py-2"
+            placeholder="z. B. Ostsee mit Hund: Die schönsten Strände"
+          />
+        </label>
+
+        <label class="block text-sm text-brand-800">
+          Beschreibung *
+          <textarea
+            id="description"
+            required
+            rows="2"
+            class="mt-1 w-full rounded-lg border border-brand-200 px-3 py-2"
+            placeholder="Kurze Zusammenfassung für Vorschau & SEO."
+          ></textarea>
+        </label>
+
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <label class="block text-sm text-brand-800">
+            Datum
+            <input
+              id="date"
+              type="date"
+              value={today}
+              class="mt-1 w-full rounded-lg border border-brand-200 px-3 py-2"
+            />
+          </label>
+
+          <label class="block text-sm text-brand-800">
+            Tags (kommagetrennt)
+            <input
+              id="tags"
+              type="text"
+              class="mt-1 w-full rounded-lg border border-brand-200 px-3 py-2"
+              placeholder="Ostsee, Strand, Deutschland"
+            />
+          </label>
+        </div>
+
+        <label class="block text-sm text-brand-800">
+          Titelbild (Pfad oder URL) *
+          <input
+            id="heroImage"
+            type="text"
+            required
+            class="mt-1 w-full rounded-lg border border-brand-200 px-3 py-2"
+            placeholder="/pictures/mein-bild.jpg"
+          />
+        </label>
+        <!-- Live-Vorschau des Titelbildes; bleibt versteckt, solange kein Pfad eingetragen ist -->
+        <img
+          id="hero-preview"
+          alt="Vorschau Titelbild"
+          class="is-hidden h-40 w-full rounded-lg object-cover"
+        />
+
+        <label class="block text-sm text-brand-800">
+          Inhalt (Markdown)
+          <textarea
+            id="content"
+            rows="8"
+            class="mt-1 w-full rounded-lg border border-brand-200 px-3 py-2 font-mono text-sm"
+            placeholder={'## Zwischenüberschrift\n\nHier steht der Artikeltext ...'}
+          ></textarea>
+        </label>
+      </div>
+
+      <!-- ================= Affiliate-Produkte ================= -->
+      <div class="space-y-4 rounded-2xl border border-brand-100 bg-white p-5 shadow-sm">
+        <div class="flex items-center justify-between">
+          <h2 class="font-heading text-lg font-bold text-brand-900">Affiliate-Produkte</h2>
+          <button
+            type="button"
+            id="add-product"
+            class="rounded-full bg-brand-100 px-4 py-2 text-sm font-semibold text-brand-700 hover:bg-brand-200"
+          >
+            + Produkt hinzufügen
+          </button>
+        </div>
+        <p class="text-xs text-brand-500">
+          Jedes hier eingetragene Produkt wird auf der Artikelseite automatisch
+          mit gut sichtbarer "Werbung"-Kennzeichnung angezeigt.
+        </p>
+
+        <!-- Container für dynamisch hinzugefügte Produktzeilen -->
+        <div id="products" class="space-y-4"></div>
+      </div>
+
+      <!-- Nicht-blockierender Hinweis, falls ein Windows-Pfad automatisch korrigiert wurde -->
+      <p id="path-warning" class="is-hidden rounded-lg bg-terracotta-500/10 px-4 py-3 text-sm font-medium text-terracotta-600">
+        ⚠️ Ein oder mehrere Bildpfade sahen wie Windows-Dateipfade aus und wurden
+        automatisch in web-relative Pfade umgewandelt. Bitte prüfe das Ergebnis
+        unten und stelle sicher, dass die Datei tatsächlich unter
+        <code>public/</code> in diesem Pfad liegt.
+      </p>
+
+      <button
+        type="submit"
+        class="w-full rounded-full bg-brand-500 px-6 py-3 font-semibold text-white shadow-lg hover:bg-brand-600 sm:w-auto"
+      >
+        Markdown generieren
+      </button>
+    </form>
+
+    <!-- ================= Ergebnis ================= -->
+    <div id="result" class="mt-10 is-hidden space-y-4 rounded-2xl border border-brand-100 bg-white p-5 shadow-sm">
+      <h2 class="font-heading text-lg font-bold text-brand-900">Fertige Markdown-Datei</h2>
+
+      <label class="block text-sm text-brand-800">
+        Dateiname
+        <input
+          id="filename"
+          type="text"
+          class="mt-1 w-full rounded-lg border border-brand-200 px-3 py-2"
+        />
+      </label>
+
+      <textarea
+        id="output"
+        readonly
+        rows="14"
+        class="w-full rounded-lg border border-brand-200 bg-brand-50 px-3 py-2 font-mono text-xs"
+      ></textarea>
+
+      <div class="flex flex-wrap gap-3">
+        <button
+          type="button"
+          id="copy-btn"
+          class="rounded-full bg-brand-100 px-5 py-2 text-sm font-semibold text-brand-700 hover:bg-brand-200"
+        >
+          In Zwischenablage kopieren
+        </button>
+        <button
+          type="button"
+          id="download-btn"
+          class="rounded-full bg-brand-500 px-5 py-2 text-sm font-semibold text-white hover:bg-brand-600"
+        >
+          Als .md-Datei herunterladen
+        </button>
+      </div>
+      <p class="text-xs text-brand-500">
+        Nach dem Download die Datei nach <code>src/content/blog/</code> verschieben.
+      </p>
+    </div>
+  </div>
+</Layout>
+
+<script>
+  // ==========================================================================
+  // Artikel-Builder — Client-Logik
+  // --------------------------------------------------------------------------
+  // Erzeugt aus den Formularfeldern eine Markdown-Datei (Frontmatter + Body),
+  // die zum Schema in src/content.config.ts passt. Läuft komplett im Browser,
+  // es werden keine Daten an einen Server gesendet.
+  // ==========================================================================
+
+  const form = document.querySelector<HTMLFormElement>('#builder-form')!;
+  const productsContainer = document.querySelector<HTMLDivElement>('#products')!;
+  const addProductBtn = document.querySelector<HTMLButtonElement>('#add-product')!;
+  const output = document.querySelector<HTMLTextAreaElement>('#output')!;
+  const filenameInput = document.querySelector<HTMLInputElement>('#filename')!;
+  const resultSection = document.querySelector<HTMLDivElement>('#result')!;
+  const copyBtn = document.querySelector<HTMLButtonElement>('#copy-btn')!;
+  const downloadBtn = document.querySelector<HTMLButtonElement>('#download-btn')!;
+  const heroImageInput = document.querySelector<HTMLInputElement>('#heroImage')!;
+  const heroPreview = document.querySelector<HTMLImageElement>('#hero-preview')!;
+  const pathWarning = document.querySelector<HTMLParagraphElement>('#path-warning')!;
+
+  let productCount = 0;
+
+  /** Erzeugt eine neue, leere Formularzeile für ein Affiliate-Produkt. */
+  function createProductRow(): HTMLDivElement {
+    productCount += 1;
+    const row = document.createElement('div');
+    row.className =
+      'product-row grid grid-cols-1 gap-3 rounded-xl border border-brand-200 bg-brand-50 p-4 sm:grid-cols-2';
+    row.innerHTML = `
+      <div class="sm:col-span-2 flex items-center justify-between">
+        <p class="text-sm font-semibold text-brand-700">Produkt #${productCount}</p>
+        <button type="button" class="remove-product text-xs font-semibold text-terracotta-600 hover:underline">
+          Entfernen
+        </button>
+      </div>
+      <label class="text-sm text-brand-800">
+        Name
+        <input type="text" class="product-name mt-1 w-full rounded-lg border border-brand-200 px-3 py-2" placeholder="z. B. Faltbare Hunde-Trinkflasche" />
+      </label>
+      <label class="text-sm text-brand-800">
+        Preis
+        <input type="text" class="product-price mt-1 w-full rounded-lg border border-brand-200 px-3 py-2" placeholder="19,99 €" />
+      </label>
+      <label class="text-sm text-brand-800">
+        Affiliate-Link (URL)
+        <input type="url" class="product-url mt-1 w-full rounded-lg border border-brand-200 px-3 py-2" placeholder="https://partner-shop.de/produkt" />
+      </label>
+      <label class="text-sm text-brand-800">
+        Produktbild (Pfad oder URL)
+        <input type="text" class="product-image mt-1 w-full rounded-lg border border-brand-200 px-3 py-2" placeholder="/pictures/mein-produkt.jpg" />
+      </label>
+    `;
+    return row;
+  }
+
+  addProductBtn.addEventListener('click', () => {
+    productsContainer.appendChild(createProductRow());
+  });
+
+  // Entfernen-Buttons per Event-Delegation, damit sie auch für dynamisch
+  // hinzugefügte Produktzeilen funktionieren.
+  productsContainer.addEventListener('click', (event) => {
+    const target = event.target as HTMLElement;
+    if (target.classList.contains('remove-product')) {
+      target.closest('.product-row')?.remove();
+    }
+  });
+
+  // Live-Vorschau des Titelbildes.
+  heroImageInput.addEventListener('input', () => {
+    const value = heroImageInput.value.trim();
+    if (value) {
+      heroPreview.src = value;
+      heroPreview.classList.remove('is-hidden');
+    } else {
+      heroPreview.classList.add('is-hidden');
+    }
+  });
+
+  /** Wandelt einen Titel in einen URL-/Dateinamen-freundlichen Slug um. */
+  function slugify(text: string): string {
+    return text
+      .toLowerCase()
+      .replace(/ä/g, 'ae')
+      .replace(/ö/g, 'oe')
+      .replace(/ü/g, 'ue')
+      .replace(/ß/g, 'ss')
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '');
+  }
+
+  /** Escaped doppelte Anführungszeichen, damit YAML-Strings gültig bleiben. */
+  function escapeYaml(value: string): string {
+    return value.replace(/"/g, '\\"');
+  }
+
+  /**
+   * Erkennt versehentlich eingefügte Windows-Dateipfade (z. B. "C:\Users\...\public\pictures\bild.jpg")
+   * und wandelt sie automatisch in einen gültigen, web-relativen Pfad um
+   * (z. B. "/pictures/bild.jpg"). Windows-Pfade mit Backslashes würden das
+   * YAML-Frontmatter sonst kaputt machen (Backslash = Escape-Zeichen) und
+   * die Seite würde nicht gebaut werden.
+   * Gibt zusätzlich zurück, ob eine Umwandlung stattgefunden hat, damit wir
+   * den Nutzer darauf hinweisen können.
+   */
+  function normalizeImagePath(value: string): { path: string; wasConverted: boolean } {
+    const trimmed = value.trim();
+
+    // Kein Windows-Pfad (kein Laufwerksbuchstabe, keine Backslashes) -> unverändert übernehmen.
+    if (!/^[a-zA-Z]:\\/.test(trimmed) && !trimmed.includes('\\')) {
+      return { path: trimmed, wasConverted: false };
+    }
+
+    // In Forward-Slashes umwandeln, damit wir im Pfad suchen können.
+    const normalized = trimmed.replace(/\\/g, '/');
+
+    // Alles bis einschließlich "public/" abschneiden, falls vorhanden,
+    // damit z. B. "C:/.../public/pictures/bild.jpg" zu "/pictures/bild.jpg" wird.
+    const publicIndex = normalized.toLowerCase().lastIndexOf('public/');
+    const relevant =
+      publicIndex !== -1 ? normalized.slice(publicIndex + 'public/'.length) : normalized.split('/').pop() ?? normalized;
+
+    const path = `/${relevant.replace(/^\/+/, '')}`;
+    return { path, wasConverted: true };
+  }
+
+  form.addEventListener('submit', (event) => {
+    event.preventDefault();
+
+    const title = (document.querySelector<HTMLInputElement>('#title')!).value.trim();
+    const description = (document.querySelector<HTMLTextAreaElement>('#description')!).value.trim();
+    const date = (document.querySelector<HTMLInputElement>('#date')!).value;
+    const tags = (document.querySelector<HTMLInputElement>('#tags')!).value
+      .split(',')
+      .map((tag) => tag.trim())
+      .filter(Boolean);
+    const content = (document.querySelector<HTMLTextAreaElement>('#content')!).value.trim();
+
+    let conversionHappened = false;
+
+    const heroResult = normalizeImagePath(heroImageInput.value);
+    const heroImage = heroResult.path;
+    conversionHappened = conversionHappened || heroResult.wasConverted;
+
+    const products = Array.from(document.querySelectorAll<HTMLDivElement>('.product-row'))
+      .map((row) => {
+        const imageResult = normalizeImagePath(
+          row.querySelector<HTMLInputElement>('.product-image')!.value,
+        );
+        conversionHappened = conversionHappened || imageResult.wasConverted;
+        return {
+          name: row.querySelector<HTMLInputElement>('.product-name')!.value.trim(),
+          url: row.querySelector<HTMLInputElement>('.product-url')!.value.trim(),
+          price: row.querySelector<HTMLInputElement>('.product-price')!.value.trim(),
+          image: imageResult.path,
+        };
+      })
+      // Zeilen ohne Name/Link ignorieren (z. B. versehentlich leer gelassen).
+      .filter((product) => product.name && product.url);
+
+    if (conversionHappened) {
+      pathWarning.classList.remove('is-hidden');
+    } else {
+      pathWarning.classList.add('is-hidden');
+    }
+
+    const frontmatterLines = ['---'];
+    frontmatterLines.push(`title: "${escapeYaml(title)}"`);
+    frontmatterLines.push(`description: "${escapeYaml(description)}"`);
+    frontmatterLines.push(`date: ${date}`);
+    frontmatterLines.push(`heroImage: "${escapeYaml(heroImage)}"`);
+    frontmatterLines.push(
+      tags.length
+        ? `tags: [${tags.map((tag) => `"${escapeYaml(tag)}"`).join(', ')}]`
+        : 'tags: []',
+    );
+
+    if (products.length) {
+      frontmatterLines.push('affiliateProducts:');
+      products.forEach((product) => {
+        frontmatterLines.push(`  - name: "${escapeYaml(product.name)}"`);
+        frontmatterLines.push(`    url: "${escapeYaml(product.url)}"`);
+        frontmatterLines.push(`    price: "${escapeYaml(product.price)}"`);
+        frontmatterLines.push(`    image: "${escapeYaml(product.image)}"`);
+      });
+    } else {
+      frontmatterLines.push('affiliateProducts: []');
+    }
+    frontmatterLines.push('---');
+
+    const markdown = `${frontmatterLines.join('\n')}\n\n${content}\n`;
+
+    output.value = markdown;
+    filenameInput.value = `${slugify(title) || 'neuer-artikel'}.md`;
+    resultSection.classList.remove('is-hidden');
+    resultSection.scrollIntoView({ behavior: 'smooth' });
+  });
+
+  copyBtn.addEventListener('click', async () => {
+    await navigator.clipboard.writeText(output.value);
+    const originalLabel = copyBtn.textContent;
+    copyBtn.textContent = 'Kopiert!';
+    setTimeout(() => {
+      copyBtn.textContent = originalLabel;
+    }, 1500);
+  });
+
+  downloadBtn.addEventListener('click', () => {
+    const blob = new Blob([output.value], { type: 'text/markdown' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = filenameInput.value || 'neuer-artikel.md';
+    link.click();
+    URL.revokeObjectURL(url);
+  });
+</script>

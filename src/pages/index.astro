@@ -1,0 +1,78 @@
+---
+// ============================================================================
+// src/pages/index.astro — Startseite
+// ----------------------------------------------------------------------------
+// Großes Hero-Bild + Vorstellung der neuesten Blogartikel.
+// TODO: Hero-Bild in /public/pictures/ durch echtes Foto ersetzen.
+// ============================================================================
+import { getCollection } from 'astro:content';
+import Layout from '../layouts/Layout.astro';
+
+// Rein statischer Inhalt ohne Admin-Logik -> zur Build-Zeit vorrendern.
+export const prerender = true;
+
+const latestPosts = (await getCollection('blog'))
+  .sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf())
+  .slice(0, 3);
+---
+
+<Layout
+  title="Start"
+  description="Reisetipps, Ausrüstung und Urlaubsziele für Urlaub mit Hund."
+>
+  <!-- ================= HERO ================= -->
+  <section class="relative flex h-[70vh] min-h-[420px] items-end overflow-hidden">
+    <img
+      src="/pictures/startseite.png"
+      alt="Hund am Strand im Urlaub"
+      class="absolute inset-0 h-full w-full object-cover"
+    />
+    <div class="absolute inset-0 bg-gradient-to-t from-brand-900/80 via-brand-900/20 to-transparent"></div>
+
+    <div class="relative mx-auto max-w-4xl px-4 pb-16 sm:px-6">
+      <h1 class="font-heading text-4xl font-bold text-white drop-shadow sm:text-6xl">
+        Urlaub mit Hund — Abenteuer für euch beide
+      </h1>
+      <p class="mt-4 max-w-xl text-lg text-cream-100">
+        Reiseziele, Packlisten und getestete Ausrüstung für unvergessliche
+        Reisen mit deinem Hund.
+      </p>
+      <a
+        href="/blog"
+        class="mt-6 inline-block rounded-full bg-brand-500 px-6 py-3 font-semibold text-white shadow-lg hover:bg-brand-600"
+      >
+        Reisetipps entdecken
+      </a>
+    </div>
+  </section>
+
+  <!-- ================= NEUESTE ARTIKEL ================= -->
+  <section id="kategorien" class="mx-auto max-w-6xl px-4 py-16 sm:px-6">
+    <h2 class="font-heading text-3xl font-bold text-brand-900">Neueste Artikel</h2>
+
+    <div class="mt-8 grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-3">
+      {
+        latestPosts.map((post) => (
+          <a
+            href={`/blog/${post.id}`}
+            class="photo-frame group block overflow-hidden bg-white"
+          >
+            <img
+              src={post.data.heroImage}
+              alt={post.data.title}
+              loading="lazy"
+              class="h-52 w-full object-cover transition group-hover:scale-105"
+            />
+            <div class="p-5">
+              <h3 class="font-heading text-lg font-bold text-brand-900">
+                {post.data.title}
+              </h3>
+              <p class="mt-2 text-sm text-brand-700">{post.data.description}</p>
+            </div>
+          </a>
+        ))
+      }
+    </div>
+  </section>
+</Layout>
+

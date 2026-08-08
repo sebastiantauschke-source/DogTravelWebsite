@@ -1,0 +1,74 @@
+---
+// ============================================================================
+// src/pages/admin/login.astro — Admin-Login-Seite
+// ----------------------------------------------------------------------------
+// Einfaches HTML-Formular (funktioniert ohne JavaScript), das per POST an
+// /api/admin/login gesendet wird. Es gibt bewusst KEINE Registrierung —
+// nur der eine, in .env hinterlegte Admin-Account kann sich anmelden.
+// ============================================================================
+import Layout from '../../layouts/Layout.astro';
+
+// Bereits eingeloggte Admins direkt zum Dashboard weiterleiten.
+if (Astro.locals.isAdmin) {
+  return Astro.redirect('/admin');
+}
+
+const error = Astro.url.searchParams.get('error');
+
+const errorMessages: Record<string, string> = {
+  invalid: 'Benutzername oder Passwort ist falsch.',
+  rate_limited: 'Zu viele Fehlversuche. Bitte warte 15 Minuten und versuche es erneut.',
+  not_configured:
+    'Admin-Zugangsdaten sind noch nicht eingerichtet. Führe "node scripts/create-admin-credentials.mjs <benutzer> <passwort>" aus.',
+};
+
+const errorMessage = error ? errorMessages[error] ?? 'Anmeldung fehlgeschlagen.' : null;
+---
+
+<Layout title="Admin-Login" description="Login für den Administrationsbereich.">
+  <div class="mx-auto flex max-w-md flex-col px-4 py-16 sm:px-6">
+    <h1 class="font-heading text-3xl font-bold text-brand-900">Admin-Login</h1>
+    <p class="mt-2 text-sm text-brand-700">
+      Nur für den Betreiber dieser Seite. Es gibt keine Registrierung.
+    </p>
+
+    {
+      errorMessage && (
+        <p class="mt-4 rounded-lg bg-terracotta-500/10 px-4 py-3 text-sm font-medium text-terracotta-600">
+          {errorMessage}
+        </p>
+      )
+    }
+
+    <form method="POST" action="/api/admin/login" class="mt-6 space-y-4">
+      <label class="block text-sm text-brand-800">
+        Benutzername
+        <input
+          type="text"
+          name="username"
+          required
+          autocomplete="username"
+          class="mt-1 w-full rounded-lg border border-brand-200 px-3 py-2"
+        />
+      </label>
+
+      <label class="block text-sm text-brand-800">
+        Passwort
+        <input
+          type="password"
+          name="password"
+          required
+          autocomplete="current-password"
+          class="mt-1 w-full rounded-lg border border-brand-200 px-3 py-2"
+        />
+      </label>
+
+      <button
+        type="submit"
+        class="w-full rounded-full bg-brand-500 px-6 py-3 font-semibold text-white shadow-lg hover:bg-brand-600"
+      >
+        Anmelden
+      </button>
+    </form>
+  </div>
+</Layout>

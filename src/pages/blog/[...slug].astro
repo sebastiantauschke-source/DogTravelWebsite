@@ -1,0 +1,37 @@
+---
+// ============================================================================
+// src/pages/blog/[...slug].astro — Dynamische Route für einzelne Blogartikel
+// ----------------------------------------------------------------------------
+// Liest alle Einträge aus der "blog"-Content-Collection und erzeugt für jeden
+// eine statische Seite unter /blog/<slug>. Der eigentliche Inhalt wird über
+// das BlogPost-Layout (src/layouts/BlogPost.astro) gerendert.
+// ============================================================================
+import { getCollection, render } from 'astro:content';
+import BlogPost from '../../layouts/BlogPost.astro';
+
+// Dynamische Route mit getStaticPaths -> muss unter output: 'server' explizit
+// vorgerendert werden, sonst würde Astro sie als on-demand-Route behandeln.
+export const prerender = true;
+
+export async function getStaticPaths() {
+  const posts = await getCollection('blog');
+  return posts.map((post) => ({
+    params: { slug: post.id },
+    props: { post },
+  }));
+}
+
+const { post } = Astro.props;
+const { Content } = await render(post);
+---
+
+<BlogPost
+  title={post.data.title}
+  description={post.data.description}
+  date={post.data.date}
+  heroImage={post.data.heroImage}
+  tags={post.data.tags}
+  affiliateProducts={post.data.affiliateProducts}
+>
+  <Content />
+</BlogPost>

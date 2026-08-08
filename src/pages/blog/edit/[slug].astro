@@ -1,0 +1,243 @@
+---
+// ============================================================================
+// src/pages/blog/edit/[slug].astro — Artikel bearbeiten
+// ----------------------------------------------------------------------------
+// Formular zum Bearbeiten eines bestehenden Blogartikels, vorausgefüllt mit
+// den aktuellen Daten. Speichert direkt serverseitig in die entsprechende
+// Markdown-Datei unter src/content/blog/ (im Gegensatz zum Artikel-Builder
+// unter /blog/builder, der nur eine Datei zum manuellen Download erzeugt).
+//
+// ZUGRIFFSSCHUTZ: Zusätzlich zur Middleware (src/middleware.ts, die
+// /blog/edit bereits vor nicht angemeldeten Besuchern schützt) prüfen wir
+// hier erneut ("defense in depth"), falls sich die Middleware-Routenliste
+// einmal ändert.
+// ============================================================================
+import Layout from '../../../layouts/Layout.astro';
+import { getEntry } from 'astro:content';
+
+if (!Astro.locals.isAdmin) {
+  return Astro.redirect('/admin/login');
+}
+
+const { slug } = Astro.params;
+const post = slug ? await getEntry('blog', slug) : undefined;
+
+if (!post) {
+  return new Response('Artikel nicht gefunden.', { status: 404 });
+}
+
+const dateValue = post.data.date.toISOString().slice(0, 10);
+const tagsValue = post.data.tags.join(', ');
+const bodyValue = post.body ?? '';
+const errorParam = Astro.url.searchParams.get('error');
+---
+
+<Layout title={`Bearbeiten: ${post.data.title}`} description="Blogartikel bearbeiten.">
+  <div class="mx-auto max-w-3xl px-4 py-12 sm:px-6">
+    <h1 class="font-heading text-4xl font-bold text-brand-900">Artikel bearbeiten</h1>
+    <p class="mt-2 text-brand-700">
+      Änderungen werden direkt in <code>src/content/blog/{slug}.md</code> gespeichert.
+    </p>
+
+    {
+      errorParam === 'missing_fields' && (
+        <p class="mt-4 rounded-lg bg-terracotta-500/10 px-4 py-3 text-sm font-medium text-terracotta-600">
+          ⚠️ Bitte alle Pflichtfelder (Titel, Beschreibung, Datum, Titelbild) ausfüllen.
+        </p>
+      )
+    }
+
+    <form method="POST" action="/api/admin/posts/save" class="mt-8 space-y-6">
+      <input type="hidden" name="slug" value={slug} />
+
+      <!-- ================= Grunddaten ================= -->
+      <div class="space-y-4 rounded-2xl border border-brand-100 bg-white p-5 shadow-sm">
+        <h2 class="font-heading text-lg font-bold text-brand-900">Grunddaten</h2>
+
+        <label class="block text-sm text-brand-800">
+          Titel *
+          <input
+            name="title"
+            type="text"
+            required
+            value={post.data.title}
+            class="mt-1 w-full rounded-lg border border-brand-200 px-3 py-2"
+          />
+        </label>
+
+        <label class="block text-sm text-brand-800">
+          Beschreibung *
+          <textarea
+            name="description"
+            required
+            rows="2"
+            class="mt-1 w-full rounded-lg border border-brand-200 px-3 py-2"
+          >{post.data.description}</textarea>
+        </label>
+
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <label class="block text-sm text-brand-800">
+            Datum
+            <input
+              name="date"
+              type="date"
+              value={dateValue}
+              class="mt-1 w-full rounded-lg border border-brand-200 px-3 py-2"
+            />
+          </label>
+
+          <label class="block text-sm text-brand-800">
+            Tags (kommagetrennt)
+            <input
+              name="tags"
+              type="text"
+              value={tagsValue}
+              class="mt-1 w-full rounded-lg border border-brand-200 px-3 py-2"
+            />
+          </label>
+        </div>
+
+        <label class="block text-sm text-brand-800">
+          Titelbild (Pfad oder URL) *
+          <input
+            name="heroImage"
+            type="text"
+            required
+            value={post.data.heroImage}
+            class="mt-1 w-full rounded-lg border border-brand-200 px-3 py-2"
+          />
+        </label>
+        <img
+          src={post.data.heroImage}
+          alt="Vorschau Titelbild"
+          class="h-40 w-full rounded-lg object-cover"
+        />
+
+        <label class="block text-sm text-brand-800">
+          Inhalt (Markdown)
+          <textarea
+            name="content"
+            rows="12"
+            class="mt-1 w-full rounded-lg border border-brand-200 px-3 py-2 font-mono text-sm"
+          >{bodyValue}</textarea>
+        </label>
+      </div>
+
+      <!-- ================= Affiliate-Produkte ================= -->
+      <div class="space-y-4 rounded-2xl border border-brand-100 bg-white p-5 shadow-sm">
+        <div class="flex items-center justify-between">
+          <h2 class="font-heading text-lg font-bold text-brand-900">Affiliate-Produkte</h2>
+          <button
+            type="button"
+            id="add-product"
+            class="rounded-full bg-brand-100 px-4 py-2 text-sm font-semibold text-brand-700 hover:bg-brand-200"
+          >
+            + Produkt hinzufügen
+          </button>
+        </div>
+        <p class="text-xs text-brand-500">
+          Jedes hier eingetragene Produkt wird auf der Artikelseite automatisch
+          mit gut sichtbarer "Werbung"-Kennzeichnung angezeigt.
+        </p>
+
+        <div id="products" class="space-y-4">
+          {
+            post.data.affiliateProducts.map((product) => (
+              <div class="product-row grid grid-cols-1 gap-3 rounded-xl border border-brand-200 bg-brand-50 p-4 sm:grid-cols-2">
+                <div class="sm:col-span-2 flex items-center justify-between">
+                  <p class="text-sm font-semibold text-brand-700">Produkt</p>
+                  <button type="button" class="remove-product text-xs font-semibold text-terracotta-600 hover:underline">
+                    Entfernen
+                  </button>
+                </div>
+                <label class="text-sm text-brand-800">
+                  Name
+                  <input name="product-name" type="text" value={product.name} class="mt-1 w-full rounded-lg border border-brand-200 px-3 py-2" />
+                </label>
+                <label class="text-sm text-brand-800">
+                  Preis
+                  <input name="product-price" type="text" value={product.price} class="mt-1 w-full rounded-lg border border-brand-200 px-3 py-2" />
+                </label>
+                <label class="text-sm text-brand-800">
+                  Affiliate-Link (URL)
+                  <input name="product-url" type="url" value={product.url} class="mt-1 w-full rounded-lg border border-brand-200 px-3 py-2" />
+                </label>
+                <label class="text-sm text-brand-800">
+                  Produktbild (Pfad oder URL)
+                  <input name="product-image" type="text" value={product.image} class="mt-1 w-full rounded-lg border border-brand-200 px-3 py-2" />
+                </label>
+              </div>
+            ))
+          }
+        </div>
+      </div>
+
+      <div class="flex flex-wrap gap-3">
+        <button
+          type="submit"
+          class="rounded-full bg-brand-500 px-6 py-3 font-semibold text-white shadow-lg hover:bg-brand-600"
+        >
+          Änderungen speichern
+        </button>
+        <a
+          href="/admin"
+          class="rounded-full bg-brand-100 px-6 py-3 font-semibold text-brand-700 hover:bg-brand-200"
+        >
+          Abbrechen
+        </a>
+      </div>
+    </form>
+  </div>
+</Layout>
+
+<script>
+  // ==========================================================================
+  // Dynamisches Hinzufügen/Entfernen von Produktzeilen (native Formular-
+  // übermittlung, kein fetch/JSON nötig — funktioniert auch ohne JS für
+  // bereits vorhandene Produkte, nur "Hinzufügen" braucht JS).
+  // ==========================================================================
+  const productsContainer = document.querySelector<HTMLDivElement>('#products')!;
+  const addProductBtn = document.querySelector<HTMLButtonElement>('#add-product')!;
+
+  function createProductRow(): HTMLDivElement {
+    const row = document.createElement('div');
+    row.className =
+      'product-row grid grid-cols-1 gap-3 rounded-xl border border-brand-200 bg-brand-50 p-4 sm:grid-cols-2';
+    row.innerHTML = `
+      <div class="sm:col-span-2 flex items-center justify-between">
+        <p class="text-sm font-semibold text-brand-700">Neues Produkt</p>
+        <button type="button" class="remove-product text-xs font-semibold text-terracotta-600 hover:underline">
+          Entfernen
+        </button>
+      </div>
+      <label class="text-sm text-brand-800">
+        Name
+        <input name="product-name" type="text" class="mt-1 w-full rounded-lg border border-brand-200 px-3 py-2" placeholder="z. B. Faltbare Hunde-Trinkflasche" />
+      </label>
+      <label class="text-sm text-brand-800">
+        Preis
+        <input name="product-price" type="text" class="mt-1 w-full rounded-lg border border-brand-200 px-3 py-2" placeholder="19,99 €" />
+      </label>
+      <label class="text-sm text-brand-800">
+        Affiliate-Link (URL)
+        <input name="product-url" type="url" class="mt-1 w-full rounded-lg border border-brand-200 px-3 py-2" placeholder="https://partner-shop.de/produkt" />
+      </label>
+      <label class="text-sm text-brand-800">
+        Produktbild (Pfad oder URL)
+        <input name="product-image" type="text" class="mt-1 w-full rounded-lg border border-brand-200 px-3 py-2" placeholder="/pictures/mein-produkt.jpg" />
+      </label>
+    `;
+    return row;
+  }
+
+  addProductBtn.addEventListener('click', () => {
+    productsContainer.appendChild(createProductRow());
+  });
+
+  productsContainer.addEventListener('click', (event) => {
+    const target = event.target as HTMLElement;
+    if (target.classList.contains('remove-product')) {
+      target.closest('.product-row')?.remove();
+    }
+  });
+</script>

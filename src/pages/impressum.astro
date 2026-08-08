@@ -1,0 +1,50 @@
+---
+// ============================================================================
+// src/pages/impressum.astro — Impressum (Pflichtangaben nach § 5 TMG)
+// ----------------------------------------------------------------------------
+// TODO: Alle Platzhalter durch die echten Angaben des Betreibers ersetzen,
+// bevor die Seite live geht. Ein unvollständiges Impressum ist in Deutschland
+// abmahnfähig.
+// ============================================================================
+import Layout from '../layouts/Layout.astro';
+
+// Rein statischer Inhalt ohne Admin-Logik -> zur Build-Zeit vorrendern.
+export const prerender = true;
+---
+
+<Layout title="Impressum" description="Impressum von Urlaub mit Hund.">
+  <div class="mx-auto max-w-3xl px-4 py-16 sm:px-6">
+    <h1 class="font-heading text-3xl font-bold text-brand-900">Impressum</h1>
+
+    <div class="prose mt-8 max-w-none">
+      <h2>Angaben gemäß § 5 TMG</h2>
+      <p>
+        {/* TODO: Platzhalter — bitte durch echten Namen/Firma ersetzen */}
+        Max Mustermann<br />
+        Musterstraße 1<br />
+        12345 Musterstadt
+      </p>
+
+      <h2>Kontakt</h2>
+      <p>
+        {/* TODO: Platzhalter — echte Kontaktdaten eintragen */}
+        Telefon: 0123 456789<br />
+        E-Mail: kontakt@example.com
+      </p>
+
+      <h2>Verantwortlich für den Inhalt nach § 18 Abs. 2 MStV</h2>
+      <p>
+        {/* TODO: Platzhalter */}
+        Max Mustermann, Musterstraße 1, 12345 Musterstadt
+      </p>
+
+      <h2>Hinweis zu Affiliate-Links</h2>
+      <p>
+        Diese Website enthält sogenannte Affiliate-Links. Wenn du über einen
+        solchen Link etwas kaufst, erhalten wir ggf. eine Provision. Für dich
+        entstehen dadurch keine zusätzlichen Kosten. Entsprechend
+        gekennzeichnete Inhalte sind als "Werbung" markiert.
+      </p>
+    </div>
+  </div>
+</Layout>
