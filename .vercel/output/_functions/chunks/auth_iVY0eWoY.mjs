@@ -12,8 +12,8 @@ function getRequiredEnv(name) {
 		"SITE": "https://www.urlaub-mit-hund-blog.example",
 		"SSR": true
 	}, {
-		ADMIN_PASSWORD_HASH: "0712dea7ea79d059303de762481c1e63734bcbf53bffbf182a26e55952d30037f7a522ea6ec0b8e89a06b23a76865d7df0f860910ff778b17c4c8877fc8e3546",
-		ADMIN_PASSWORD_SALT: "c9719930d621e868aa33f4b88beaf723",
+		ADMIN_PASSWORD_HASH: "bb1f0149bd3e2a6a7500d3fb00e74fcffd6ab4115186246f7ad7b996c1cd8fa848330ba109c56bae0ca21e812da295a6143d71464bdb6163f938cfd3e63d713c",
+		ADMIN_PASSWORD_SALT: "c0a1e0844229dabd1ea624c306ca8d42",
 		ADMIN_USERNAME: "xinrenftw",
 		SESSION_SECRET: "04ac4e56a851a823f2dfcce15441ae556d9682d0485919fe037828b8905e2331",
 		TEMP: "C:\\Users\\sebas\\AppData\\Local\\Temp",

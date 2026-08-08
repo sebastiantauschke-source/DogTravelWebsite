@@ -2,7 +2,7 @@ import { t as __exportAll } from "./rolldown-runtime_D7D4PA-g.mjs";
 import { g as addAttribute, i as renderComponent, m as maybeRenderHead, u as renderTemplate, w as createAstro } from "./server_BPWtsa9H.mjs";
 import { t as createComponent } from "./compiler_W8LXiscp.mjs";
 import { t as $$Layout } from "./Layout_CfmIkTY0.mjs";
-import { t as getCollection } from "./_astro_content_Ca7uvXFJ.mjs";
+import { t as getCollection } from "./_astro_content_D8uFpVJb.mjs";
 import { t as getVisitStats } from "./visits_BfM0e6b9.mjs";
 //#region src/pages/admin/index.astro
 var admin_exports = /* @__PURE__ */ __exportAll({

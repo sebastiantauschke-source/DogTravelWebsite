@@ -1,5 +1,5 @@
 import { A as defineMiddleware, g as sequence } from "./chunks/render_DHcn_BuY.mjs";
-import { c as verifySessionToken, n as SESSION_COOKIE_NAME } from "./chunks/auth_DXatVLtu.mjs";
+import { c as verifySessionToken, n as SESSION_COOKIE_NAME } from "./chunks/auth_iVY0eWoY.mjs";
 //#region src/middleware.ts
 var PROTECTED_PATHS = [
 	"/blog/builder",
